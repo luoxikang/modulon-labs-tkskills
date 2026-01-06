@@ -20,207 +20,92 @@ Output saved to: `results/tiktok_video_TIMESTAMP.json`
 ### Install Dependencies
 
 ```bash
-cd tiktok-skill
 npm install
 ```
 
+### Install Playwright Browser
+
+```bash
+npx playwright install chromium
+```
+
 ### Login (Required)
+
+**⚠️ Important**: TikTok has anti-bot protection. We recommend Method 1.
+
+#### Method 1: Import Cookies (Recommended)
+
+1. Login to TikTok in Chrome: https://www.tiktok.com/login
+2. Install EditThisCookie extension
+3. Export all cookies
+4. Save as `tiktok_cookies.json` in project root
+
+**Required Cookies:** `sessionid`, `sessionid_ss`
+
+#### Method 2: Automated Login (May Fail)
 
 ```bash
 node scripts/login.js
 ```
 
-This opens a browser window. Complete the login process manually. Cookies are saved automatically for future use.
+If blocked with "This browser may not be secure", use Method 1.
 
 ## How It Works
 
-The scraper uses Playwright to automate a real browser:
-
-1. Loads saved cookies (or prompts for login)
-2. Opens the video URL in a browser
-3. Waits for page to fully load (20 seconds)
-4. Extracts data from the page DOM and embedded JSON
+1. Loads saved cookies
+2. Opens video URL in browser
+3. Waits for page load (20 seconds)
+4. Extracts data from DOM and JSON
 5. Saves results to JSON file
-6. Updates cookies for next use
 
 ## Available Scripts
 
 ### scrape.js - Main Scraper
 
-Scrapes a single video:
-
 ```bash
 node scripts/scrape.js "VIDEO_URL"
 ```
 
-**Extracts:**
-- Title/Description
-- Author (@username)
-- Author URL
-- Likes (点赞数)
-- Comments (评论数)
-- Shares (分享数)
-- Favorites (收藏数)
-- Hashtags
-- View count (if available)
-
-**Output format:**
-```json
-{
-  "url": "video_url",
-  "timestamp": "2025-12-31T...",
-  "data": {
-    "title": "video_title",
-    "description": "video_description",
-    "author": "username",
-    "authorUrl": "https://www.tiktok.com/@username",
-    "likes": "1.3K",
-    "comments": "11",
-    "shares": "430",
-    "favorites": "1064",
-    "views": "",
-    "hashtags": ["tag1", "tag2"]
-  }
-}
-```
-
-### get-stats.js - Statistics Only
-
-Fetches engagement metrics only:
-
-```bash
-node scripts/get-stats.js "VIDEO_URL"
-```
-
-**Output:**
-```json
-{
-  "url": "video_url",
-  "timestamp": "2025-12-31T...",
-  "stats": {
-    "likes": "1.3K",
-    "comments": "11",
-    "shares": "430",
-    "favorites": "1064",
-    "views": ""
-  }
-}
-```
+Extracts: Title, Author, Likes, Comments, Shares, Favorites, Hashtags
 
 ## Data Limitations
 
-**Platform Restrictions:**
-- ❌ **View count** (播放量) - Only visible to video creator, cannot be extracted
-- ✅ **Likes/Comments/Shares/Favorites** - Usually available
-- ⚠️ **Hashtags** - Extracted when available in description
-
-**Access Issues:**
-Some videos may be unavailable due to:
-- Private account settings
-- Regional restrictions
-- Video removed
-- Age restrictions
+- ❌ View count: Only visible to video creator
+- ✅ Likes/Comments/Shares/Favorites: Usually available
 
 ## Directory Structure
 
 ```
 tiktok-skill/
 ├── SKILL.md              # This file
+├── package.json          # Dependencies
 ├── scripts/
 │   ├── scrape.js         # Main scraper
-│   ├── get-stats.js      # Stats extraction
-│   └── login.js          # Login helper
+│   │   └── login.js          # Login helper
 ├── results/              # Scraped data (auto-created)
-└── tiktok_cookies.json   # Saved login state (auto-created)
+└── tiktok_cookies.json   # Saved login state (create manually)
 ```
 
 ## Troubleshooting
 
 ### Data extraction incomplete
 
-**Possible causes:**
-1. Login state expired
-2. Video is private or restricted
-3. Page structure changed
+**Causes:** Expired cookies, private video, page structure changed
 
-**Solutions:**
-```bash
-# Delete old cookies and re-login
-rm tiktok_cookies.json
-node scripts/login.js
-```
+**Solution:** Re-export cookies from browser
 
 ### Browser doesn't open
 
-Make sure Playwright Chromium is installed:
 ```bash
 npx playwright install chromium
 ```
 
-### Extraction fails or times out
+## Security Notes
 
-1. Check if the video URL is accessible in a browser
-2. Verify you're logged in to the correct account
-3. Try waiting longer - increase timeout in scripts/scrape.js
+**⚠️ Never commit `tiktok_cookies.json` to Git** - It's in .gitignore
 
-## Examples
-
-### Example 1: Scrape a Video
-
-```bash
-node scripts/scrape.js "https://www.tiktok.com/@goodluck0311/video/7523066743128968455"
-```
-
-**Result:** `results/tiktok_video_1767173479719.json`
-
-### Example 2: Get Statistics Only
-
-```bash
-node scripts/get-stats.js "https://www.tiktok.com/@goodluck0311/video/7523066743128968455"
-```
-
-**Result:** Just the engagement metrics
-
-### Example 3: Batch Scraping
-
-```bash
-# Create a list of URLs
-cat urls.txt | while read url; do
-  node scripts/scrape.js "$url"
-done
-```
-
-## Technical Notes
-
-**Technology Stack:**
-- Playwright - Browser automation
-- Node.js - Runtime environment
-- Chromium - Headless browser
-
-**Why Playwright:**
-- Simulates real user behavior
-- Handles dynamic content and JavaScript rendering
-- Works with logged-in sessions
-- Reliable for complex web apps
-
-**Data Extraction Methods:**
-1. **Primary**: Extract from embedded JSON in page source (`__RENDER_DATA__`, `__UNIVERSAL_DATA_FOR_REHYDRATION__`)
-2. **Fallback**: Parse DOM elements with `[data-e2e]` attributes
-3. **Final**: Extract from meta tags
-
-**Wait Times:**
-- 20 seconds default for page load
-- Ensures all JavaScript content is loaded
-- Can be adjusted in scripts/scrape.js
-
-## Best Practices
-
-1. **Always log in from a real account** - Some content requires login
-2. **Respect rate limits** - Add delays between requests
-3. **Check cookies periodically** - Re-login if scraping fails
-4. **Verify URLs** - Make sure videos are public when sharing scripts
-5. **Handle errors gracefully** - Check for extraction failures in results
+Cookies expire periodically - re-export when scraping fails.
 
 ## Related Skills
 
-（本仓库仅包含 TikTok Skill）
+For Xiaohongshu scraping, see: `../xiaohongshu-skill/SKILL.md`
